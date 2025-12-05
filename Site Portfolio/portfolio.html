@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Portfolio - Contour dynamique</title>
+
+<!-- Polices -->
+<link href="https://fonts.googleapis.com/css2?family=Linden+Hill:ital@0;1&family=Montaga&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Overlock:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+  overflow:hidden;
+  background:#ffffff;
+
+}
+
+/* ================= LOADING CIRCLE ================= */
+
+.loading-circle{
+  position:fixed;
+  top:45%;
+  left:45%;
+  transform:translate(-50%, -50%);
+  width:22.3vw;
+  height:22.3vw;
+  z-index:9999;
+  pointer-events:none;
+  opacity:1;
+  transition:opacity .1s ease;
+}
+
+.circle-img{
+  position:absolute;
+  top:45%;
+  left:50%;
+  width:28%;
+  height:28%;
+  transform:
+    rotate(calc(var(--i) * 36deg))
+    translate(14vw)
+    rotate(calc(var(--i) * -36deg));
+  opacity:calc(1 - (var(--i) - 1) * 0.1);
+}
+
+.circle-img img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
+}
+
+/* ================= LIGNES ================= */
+
+.line {
+  position: fixed;
+  background: red;
+  
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+
+.line-vert { width: 26.8px; z-index: 2; height: 100vh;filter:saturate(1) brightness(1.0);}
+.line-horiz { height: 21.5px;z-index: 2;  width: 100vw; filter:saturate(0.18) brightness(1.1); }
+
+/* ================= SLIDES ================= */
+
+.background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  transition: background 0.3s ease;
+  pointer-events: none;
+}
+
+.slides-container{
+  display:flex;
+  width:300vw;
+  height:100vh;
+  transition:transform .26s ease;
+  position:relative;
+  opacity:0;
+  pointer-events:none;
+  z-index: 2;
+}
+
+.slide{
+  flex:0 0 100vw;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  position:relative;
+}
+
+.image-wrapper{
+  position:relative;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  width:100%;
+  height:100%;
+  z-index:1001;
+  cursor:pointer;
+  perspective:1500px;
+}
+
+.photo-frame{
+  position:relative;
+  display:none;
+  transition:transform 0.26s ease;
+  transform-style:preserve-3d;
+}
+
+.photo-frame.active{display:block;}
+.photo-frame.flipped{transform:rotateY(180deg);}
+
+.photo-frame img{
+  max-width:85vw;
+  max-height:80vh;
+  object-fit:contain;
+  display:block;
+  backface-visibility:hidden;
+}
+
+.photo-back {
+  position: absolute;
+  inset: 0;
+  background: white;
+  display: flex;
+  align-items:top;
+  justify-content:left;
+  font-family: "Overlock", sans-serif;
+  font-size: 1.2rem;
+  line-height: 1.5;
+  color: black;
+  transform: rotateY(180deg);
+  backface-visibility: hidden;
+}
+
+.text-back{
+  padding-top:20px;
+  padding-left:10px;
+  margin:0;
+  color: rgb(80, 80, 80);
+}
+
+/* ================= TEXTE SLIDES ================= */
+
+.slide-text{
+  position:absolute;
+  top:12px;
+  left:18px;
+  max-width:43%;
+  font-size:21px;
+  line-height:1.25;
+  color:rgb(0, 0, 0);
+  pointer-events:none;
+  font-family: "Linden Hill", serif;
+  transition:opacity .4s ease, color .8s ease;
+  opacity:0;
+  letter-spacing:2px;
+  z-index:999999;
+}
+
+.info-btn-text{
+  position:fixed;
+  top:12px;
+  right:18px;
+  font-size:21px;
+  font-family:"Lusitana",serif;
+  background:none;
+  border:none;
+  cursor:pointer;
+  z-index:999999;
+  transition:opacity .5s ease;
+  opacity:0;
+  pointer-events:none;
+}
+.info-btn-text:hover {
+  text-decoration: underline;
+}
+
+.hotzone{
+  position:fixed;
+  top:0;
+  bottom:0;
+  width:20vw;
+  z-index:90;
+  pointer-events:none;
+}
+.hotzone.left{left:0;}
+.hotzone.right{right:0;}
+
+.cursor-img{
+  position:fixed;
+  width:118px;
+  height:65px;
+  object-fit:contain;
+  display:none;
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+  z-index:1000;
+  opacity:0.8;
+}
+#loader {
+  position: fixed !important;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000; /* ou transparent si tu veux */
+  z-index: 99999;
+}
+</style>
+</head>
+
+<body>
+
+<!-- COMPTEUR -->
+<div id="imageCounter" style="
+  position: fixed;
+  pointer-events: none;
+  color: white;
+  padding: 0px 0px;
+  font-size: 20px;
+  display: none;
+  z-index: 1001;
+  margin-top: 19px;
+  margin-left: -3px;
+">
+  1/3
+</div>
+
+<!-- LOADING -->
+<div class="loading-circle" id="loadingCircle">
+  <div class="circle-img" style="--i:1;"><img src="animation/img1.png"></div>
+  <div class="circle-img" style="--i:2;"><img src="animation/img2.png"></div>
+  <div class="circle-img" style="--i:3;"><img src="animation/img3.png"></div>
+  <div class="circle-img" style="--i:4;"><img src="animation/img4.png"></div>
+  <div class="circle-img" style="--i:5;"><img src="animation/img5.png"></div>
+  <div class="circle-img" style="--i:6;"><img src="animation/img6.png"></div>
+  <div class="circle-img" style="--i:7;"><img src="animation/img7.png"></div>
+  <div class="circle-img" style="--i:8;"><img src="animation/img8.png"></div>
+  <div class="circle-img" style="--i:9;"><img src="animation/img9.png"></div>
+  <div class="circle-img" style="--i:10;"><img src="animation/img10.png"></div>
+</div>
+
+<!-- LIGNES -->
+<div id="lineLeft"      class="line line-vert"></div>
+<div id="lineImgLeft"   class="line line-vert"></div>
+<div id="lineImgRight"  class="line line-vert"></div>
+<div id="lineRight"     class="line line-vert"></div>
+
+<div id="lineImgTop"    class="line line-horiz"></div>
+<div id="lineImgBottom" class="line line-horiz"></div>
+
+<!-- SLIDES -->
+<div class="background" id="background"></div>
+
+<div id="hotLeft" class="hotzone left"></div>
+<div id="hotRight" class="hotzone right"></div>
+
+<div class="slides-container" id="slidesContainer">
+
+  <!-- SLIDE 1 -->
+<div class="slide">
+  <div class="slide-text">
+    Lorem ipsum dolor sit amet...
+        <br>
+    <em style="
+      opacity:0.8;
+      font-size:20px;
+      letter-spacing:1px;
+      font-family:'Linden Hill', serif;
+      font-style: italic;
+      display:block;
+      margin-top: 1px;
+   
+    ">
+      Lorem ipsum dolor sit amet...
+    </em>
+
+  </div>
+
+  <div class="image-wrapper">
+    <div class="photo-frame active">
+      <img src="IMG_4646.jpg">
+      <div class="photo-back">
+        <div class="text-back">Je m’appelle Jossua...</div>
+      </div>
+    </div>
+
+    <div class="photo-frame">
+      <img src="IMG_4643.jpg">
+      <div class="photo-back">
+        <div class="text-back">Je m’appelle Jossua...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- SLIDE 2 -->
+  <div class="slide">
+    <div class="slide-text">Lorem ipsum...
+          <br>
+    <em style="
+      opacity:0.8;
+      font-size:20px;
+      letter-spacing:1px;
+      font-family:'Linden Hill', serif;
+      font-style: italic;
+      display:block;
+      margin-top: 1px;
+   
+    ">
+      Lorem ipsum dolor sit amet...
+    </em>
+    </div>
+    <div class="image-wrapper">
+      <div class="photo-frame active">
+        <img src="aspen.jpg">
+        <div class="photo-back"><div class="text-back">Texte...</div></div>
+      </div>
+      <div class="photo-frame">
+        <img src="aspen2.jpg">
+        <div class="photo-back"><div class="text-back">Texte...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3 -->
+  <div class="slide">
+    <div class="slide-text">Lorem ipsum dolor sit amet...
+          <br>
+    <em style="
+      opacity:0.8;
+      font-size:20px;
+      letter-spacing:1px;
+      font-family:'Linden Hill', serif;
+      font-style: italic;
+      display:block;
+      margin-top: 1px;
+   
+    ">
+      Lorem ipsum dolor sit amet...
+    </em>
+    </div>
+    <div class="image-wrapper">
+      <div class="photo-frame active">
+        <img src="RR.png">
+        <div class="photo-back"><div class="text-back">Texte...</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<button id="infoBtn" class="info-btn-text">Informations</button>
+
+<img src="bouton1.png" class="cursor-img" id="cursorLeft">
+<img src="bouton2.png" class="cursor-img" id="cursorRight">
+
+<script>
+
+/* ============= FONCTION updateLines() ============= */
+function updateLines() {
+  const slide = slides[current];
+  const frame = slide.querySelector('.photo-frame.active');
+  if (!frame) return;
+
+  const rect = frame.getBoundingClientRect();
+
+  lineImgLeft.style.left   = (rect.left - 26.8) + "px";
+  lineImgRight.style.left  = (rect.right - 0.2) + "px";
+  lineImgTop.style.top     = (rect.top - 21.5) + "px";
+  lineImgBottom.style.top  = (rect.bottom) + "px";
+
+  lineLeft.style.left = "30px";
+  lineRight.style.left = (window.innerWidth - 60) + "px";
+}
+
+/* ============= COULEURS ============= */
+function randomHSL(op){ 
+  const h=Math.floor(Math.random()*360); 
+  const s=30+Math.random()*0; 
+  const l=40+Math.random()*20; 
+  return `hsla(${h},${s}%,${l}%,${op})`; 
+}
+
+function randomPastelBG(){ 
+  const h=Math.floor(Math.random()*360); 
+  const s=20+Math.random()*19; 
+  const l=40+Math.random()*30; 
+  return `hsl(${h},${s}%,${l}%)`; 
+}
+
+function getComplementaryColorHSL(hsl){
+  const m=hsl.match(/hsl\((\d+),\s*([\d.]+)%?,\s*([\d.]+)%\)/); 
+  if(!m) return "#333";
+  let h=parseFloat(m[1]), s=parseFloat(m[2]), l=parseFloat(m[3]);
+  h=(h+180)%360;
+  return `hsl(${h},${s}%,${l>60?20:85}%)`;
+}
+
+function randomPastelLine(op){ 
+  const h = Math.floor(Math.random() * 360); // teinte aléatoire
+  const s = 20 + Math.random() * 76;         // saturation faible à moyenne (20% à 50%)
+  const l = 70 + Math.random() *0;         // luminosité élevée (70% à 90%)
+  return `hsla(${h},${s}%,${l}%,${op})`; 
+}
+
+function refreshLineColors(){
+  const lines = document.querySelectorAll(".line");
+  const col = randomPastelLine(1); // opacité = 1
+  lines.forEach(l => l.style.background = col);
+}
+
+function getHighContrastColor(bg) {
+  const m = bg.match(/hsl\((\d+),\s*([\d.]+)%?,\s*([\d.]+)%\)/);
+  if (!m) return "#555"; 
+
+  const l = parseFloat(m[3]); // luminosité du background
+
+  // Si le fond est clair → gris très foncé (#222 ou #333)
+  // Si le fond est foncé → blanc
+  return l > 50 ? "#333" : "white";
+}
+/* ============= SLIDES ============= */
+const slidesContainer = document.getElementById('slidesContainer');
+const slides = document.querySelectorAll('.slide');
+const infoBtn = document.getElementById('infoBtn');
+let current = 0;
+let isSwitching = false;
+
+const lineLeft = document.getElementById("lineLeft");
+const lineRight = document.getElementById("lineRight");
+const lineImgLeft = document.getElementById("lineImgLeft");
+const lineImgRight = document.getElementById("lineImgRight");
+const lineImgTop = document.getElementById("lineImgTop");
+const lineImgBottom = document.getElementById("lineImgBottom");
+
+/* === NOUVEAU : recalcul parfait après transition === */
+slidesContainer.addEventListener("transitionend", () => {
+  requestAnimationFrame(updateLines);
+});
+
+/* ============= SHOW SLIDE ============= */
+function showSlide(i){
+  if(isSwitching) return;
+  isSwitching = true;
+  current = (i + slides.length) % slides.length;
+
+  slidesContainer.style.transform = `translateX(${-current*100}vw)`;
+
+  const bg = randomPastelBG();
+  document.getElementById('background').style.background = bg;
+
+const textColor = getHighContrastColor(bg);
+document.querySelectorAll('.slide-text').forEach(t => t.style.color = textColor);
+infoBtn.style.color = textColor;
+
+  refreshLineColors();
+
+  const onTransitionEnd = () => {
+    // 🔹 Réinitialiser toutes les images au recto après la transition
+    slides.forEach(slide => {
+      slide.querySelectorAll('.photo-frame').forEach(frame => {
+        frame.classList.remove('flipped');
+      });
+      const slideText = slide.querySelector('.slide-text');
+      if(slideText) slideText.style.opacity = "1";
+    });
+
+    // 🔹 Réinitialiser le bouton
+    infoBtn.textContent = "Informations";
+    infoBtn.style.fontSize = "21px";
+    infoBtn.style.right = "10px";
+    infoBtn.style.top = "12px";
+
+    requestAnimationFrame(updateLines);
+    isSwitching = false;
+
+    slidesContainer.removeEventListener('transitionend', onTransitionEnd);
+  };
+  slidesContainer.addEventListener('transitionend', onTransitionEnd);
+}
+showSlide(0);
+
+/* ============= SWITCH IMAGE DANS UN SLIDE ============= */
+document.querySelectorAll('.image-wrapper').forEach(wrapper => {
+  const frames = wrapper.querySelectorAll('.photo-frame');
+  let idx = 0;
+  const counter = document.getElementById('imageCounter');
+
+  wrapper.addEventListener('click', () => {
+    frames[idx].classList.remove('active');
+    idx = (idx + 1) % frames.length;
+    frames[idx].classList.add('active');
+
+    counter.innerText = `${idx+1}/${frames.length}`;
+    setTimeout(() => requestAnimationFrame(updateLines), 40);
+  });
+
+  wrapper.addEventListener('mouseenter', () => {
+    counter.style.display = 'block';
+    counter.innerText = `${idx+1}/${frames.length}`;
+  });
+
+  wrapper.addEventListener('mouseleave', () => counter.style.display = 'none');
+
+  wrapper.addEventListener('mousemove', e => {
+    counter.style.left = (e.clientX) + 'px';
+    counter.style.top = (e.clientY) + 'px';
+  });
+});
+
+/* ============= FLIP RECTO / VERSO ============= */
+infoBtn.addEventListener('click', () => {
+  const activeSlide = slides[current];
+  const activeFrame = activeSlide.querySelector('.photo-frame.active');
+  const slideText = activeSlide.querySelector('.slide-text');
+
+  const flipped = activeFrame.classList.contains('flipped');
+
+  if (!flipped){
+    activeFrame.classList.add('flipped');
+    if(slideText) slideText.style.opacity = "0";
+    infoBtn.textContent = "↺";
+    infoBtn.style.fontSize = "32px";
+    infoBtn.style.right = "56px";
+    infoBtn.style.top = "0px";
+  } else {
+    activeFrame.classList.remove('flipped');
+    if(slideText) slideText.style.opacity = "1";
+    infoBtn.textContent = "Informations";
+    infoBtn.style.fontSize = "21px";
+    infoBtn.style.right = "18px";
+    infoBtn.style.top = "12px";
+  }
+
+  requestAnimationFrame(updateLines);
+});
+
+/* ============= CURSEURS CUSTOM ============= */
+const hotLeft = document.getElementById('hotLeft');
+const hotRight = document.getElementById('hotRight');
+const cursorLeft = document.getElementById('cursorLeft');
+const cursorRight = document.getElementById('cursorRight');
+
+hotLeft.addEventListener('click', ()=> showSlide(current-1));
+hotRight.addEventListener('click', ()=> showSlide(current+1));
+
+document.addEventListener('mousemove', e => {
+  cursorLeft.style.left = e.clientX + "px";
+  cursorLeft.style.top = e.clientY + "px";
+  cursorRight.style.left = e.clientX + "px";
+  cursorRight.style.top = e.clientY + "px";
+});
+
+hotLeft.addEventListener('mouseenter', ()=>{
+  cursorLeft.style.display = 'block';
+  cursorRight.style.display = 'none';
+  document.body.style.cursor = 'none';
+});
+hotLeft.addEventListener('mouseleave', ()=>{
+  cursorLeft.style.display = 'none';
+  cursorRight.style.display = 'none';
+  document.body.style.cursor = 'auto';
+});
+hotRight.addEventListener('mouseenter', ()=>{
+  cursorRight.style.display = 'block';
+  cursorLeft.style.display = 'none';
+  document.body.style.cursor = 'none';
+});
+hotRight.addEventListener('mouseleave', ()=>{
+  cursorRight.style.display = 'none';
+  cursorLeft.style.display = 'none';
+  document.body.style.cursor = 'auto';
+});
+
+/* ============= LOADER ==================== */
+let firstClickDone = false;
+function revealContent(){
+  if(firstClickDone) return;
+  firstClickDone = true;
+
+  const loader = document.getElementById("loadingCircle");
+  loader.style.opacity="0";
+  setTimeout(()=> loader.remove(), 700);
+
+  slidesContainer.style.opacity='1';
+  slidesContainer.style.pointerEvents='auto';
+
+  document.querySelectorAll('.slide-text').forEach(t=>t.style.opacity='1');
+  infoBtn.style.opacity='1';
+  infoBtn.style.pointerEvents='auto';
+
+  hotLeft.style.pointerEvents='auto';
+  hotRight.style.pointerEvents='auto';
+
+  document.querySelectorAll(".line").forEach(l => {
+    if(l.classList.contains("line-vert")) l.style.opacity = 1;
+    if(l.classList.contains("line-horiz")) l.style.opacity = 0.60;
+  });
+
+  requestAnimationFrame(updateLines);
+  document.removeEventListener('click',revealContent);
+  clearTimeout(autoRevealTimeout);
+}
+
+document.addEventListener('click',revealContent);
+const autoRevealTimeout = setTimeout(revealContent, 3200);
+
+/* ============= LOADER ANIMATION CERCLE ==================== */
+const imgsDivs = document.querySelectorAll('.loading-circle .circle-img');
+
+// Récupérer toutes les images disponibles dans le dossier
+// Exemple : tu as 30 images, IMG_1.png ... IMG_30.png
+const allImages = [
+  "animation/img1.png",
+  "animation/img2.png",
+  "animation/img3.png",
+  "animation/img4.png",
+  "animation/img5.png",
+  "animation/img6.png",
+  "animation/img7.png",
+  "animation/img8.png",
+  "animation/img9.png",
+  "animation/img10.png",
+  "animation/img11.png",
+  "animation/img12.png",
+  "animation/img13.png",
+  "animation/img14.png",
+  "animation/img15.png",
+  "animation/img16.png",
+  "animation/img17.png",
+  "animation/img18.png",
+  "animation/img19.png",
+  "animation/img20.png",
+  "animation/img21.png",
+  "animation/img22.png",
+  "animation/img23.png",
+  "animation/img24.png",
+  "animation/img25.png",
+  "animation/img26.png",
+  "animation/img27.png",
+  "animation/img28.png",
+  "animation/img29.png",
+  "animation/img30.png"
+];
+
+// Mélange aléatoire (Fisher-Yates)
+function shuffleArray(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+// Mélanger les images et les assigner aux divs
+const shuffledImages = shuffleArray(allImages); // plus besoin de slice
+imgsDivs.forEach((div, i) => {
+  div.querySelector('img').src = shuffledImages[i];
+});
+
+let step = 0;
+const total = imgsDivs.length;
+
+function rotateOpacityCircle() {
+  imgsDivs.forEach((imgDiv, i) => {
+    let d = (i - step + total) % total;
+    imgDiv.style.opacity = Math.max(1.1 - d * 0.37, 0);
+  });
+  step = (step + 1) % total;
+}
+
+setInterval(rotateOpacityCircle, 110);
+/* ============= REDIMENSIONNEMENT ==================== */
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(()=> requestAnimationFrame(updateLines), 300);
+});
+
+
+
+/* ===============================
+    VERSION MOBILE OPTIMISÉE
+   =============================== */
+
+/* --- 1) Désactiver zoom tactile --- */
+document.addEventListener('touchmove', function (e) {
+  if (e.scale !== 1) e.preventDefault();
+}, { passive: false });
+
+/* Désactive double-tap zoom iOS */
+let lastTouchEnd = 0;
+document.addEventListener('touchend', function (e) {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) e.preventDefault();
+  lastTouchEnd = now;
+}, false);
+
+/* Empêche pinch-zoom */
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("gesturechange", e => e.preventDefault());
+document.addEventListener("gestureend", e => e.preventDefault());
+
+
+/* --- 2) Swipe pour changer de slide --- */
+
+let touchStartX = 0;
+let touchEndX = 0;
+const SWIPE_THRESHOLD = 50; // distance minimale pour valider un swipe
+
+document.addEventListener("touchstart", (e) => {
+  touchStartX = e.changedTouches[0].clientX;
+}, {passive:true});
+
+document.addEventListener("touchend", (e) => {
+  touchEndX = e.changedTouches[0].clientX;
+  handleSwipe();
+}, {passive:true});
+
+function handleSwipe() {
+  const dist = touchEndX - touchStartX;
+
+  if (Math.abs(dist) < SWIPE_THRESHOLD) return;
+
+  if (dist > 0) {
+    // swipe vers la droite → slide précédent
+    showSlide(current - 1);
+  } else {
+    // swipe vers la gauche → slide suivant
+    showSlide(current + 1);
+  }
+}
+
+
+/* --- 3) Tout clic devient “tap” sur mobile --- */
+document.querySelectorAll('.image-wrapper').forEach(wrapper => {
+  wrapper.addEventListener("touchstart", () => {
+    wrapper.click(); 
+  });
+});
+
+/* Bouton info → support tactile */
+infoBtn.addEventListener("touchstart", () => {
+  infoBtn.click();
+});
+
+
+/* --- 4) EN MOBILE : retirer les lignes latérales --- */
+
+function mobileLayoutAdjust() {
+  if (window.innerWidth < 900) {
+    // supprime les lignes droite/gauche
+    document.getElementById("lineLeft").style.display = "none";
+    document.getElementById("lineRight").style.display = "none";
+
+    // curseurs fake → supprimés en mobile
+    document.getElementById("cursorLeft").style.display = "none";
+    document.getElementById("cursorRight").style.display = "none";
+
+    // désactive hotzones
+    document.getElementById("hotLeft").style.pointerEvents = "none";
+    document.getElementById("hotRight").style.pointerEvents = "none";
+  }
+}
+
+mobileLayoutAdjust();
+window.addEventListener("resize", mobileLayoutAdjust);
+
+</script>
+
+</body>
+</html>
